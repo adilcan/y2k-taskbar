@@ -1,0 +1,80 @@
+# Y2K Taskbar
+
+An early-2000s taskbar for GNOME: glossy bar, colored start button, boxed clock and tray, etched
+separators between your pinned apps, and a small app that recolors all of it live.
+
+![Taskbar with the Taskbar Colors app](docs/taskbar.png)
+
+It is a thin layer on top of two existing extensions: [Dash to Panel](https://extensions.gnome.org/extension/1160/dash-to-panel/)
+draws the bar and [ArcMenu](https://extensions.gnome.org/extension/3628/arcmenu/) is the start menu.
+This repo adds the look, the separators and the color picker. All the styling is my own CSS; there is
+no artwork from any other operating system in it.
+
+## Colors
+
+`Taskbar Colors` picks the top and bottom color of three parts: bar, start button, clock and tray.
+Changes show on the taskbar right away. Seven presets are included:
+
+![Color presets](docs/presets.png)
+
+The same from a terminal:
+
+```sh
+taskbar-colors show                          # current colors and preset names
+taskbar-colors preset lotus
+taskbar-colors set start "#c061cb" "#62a0ea" # bar | start | tray, top and bottom
+taskbar-colors reset
+```
+
+## Separators
+
+A separator is a pinned launcher that the extension draws as a thin groove. Drag it like any other
+icon, right-click it to unpin it.
+
+```sh
+dock-sep        # list the pinned apps, separators shown as |
+dock-sep add    # pin one more at the end, then drag it into place
+```
+
+Six are installed.
+
+## Install
+
+Made for and tested on GNOME Shell 50 (Ubuntu 26.04, Wayland) with Dash to Panel v74 and ArcMenu v74.
+
+1. Install [Dash to Panel](https://extensions.gnome.org/extension/1160/dash-to-panel/) and
+   [ArcMenu](https://extensions.gnome.org/extension/3628/arcmenu/).
+2. Run the installer. It needs Python 3 with PyGObject, GTK 4 and libadwaita
+   (`python3-gi`, `gir1.2-adw-1`), and `dconf` (`dconf-cli`). No root.
+
+   ```sh
+   git clone https://github.com/adilcan/y2k-taskbar.git
+   cd y2k-taskbar
+   ./install.py                  # --text NAME changes the text on the start button
+   ```
+
+3. Log out and back in once.
+
+The installer changes settings of Dash to Panel and ArcMenu, turns Ubuntu's own dock off, and leaves the
+Super key on the Activities overview. Your previous settings are saved to `~/.local/state/y2k-taskbar/`
+first, and `./install.py --uninstall` puts them back.
+
+The tools go to `~/.local/bin`. If `taskbar-colors` is not found, add that folder to your `PATH`.
+
+## How it works
+
+| File | What it does |
+| --- | --- |
+| `extension/extension.js` | Loader. Imports a fresh copy of `impl.js` on every enable, so code changes apply with `gnome-extensions disable` / `enable` instead of a new login. |
+| `extension/impl.js` | Adds style classes to Dash to Panel's actors and draws the separators. Everything is undone on disable. |
+| `extension/stylesheet.css.in` | The style, with color placeholders. Edit this one, then run `taskbar-colors apply`. |
+| `bin/taskbar-colors` | Fills in the template, writes the bar's colors to Dash to Panel's settings. |
+| `bin/dock-sep` | Lists and adds separators. |
+
+The extension reloads `stylesheet.css` whenever it changes, which is why colors update live.
+
+The screenshots come from a throwaway GNOME session with stock apps.
+
+## License
+
+[MIT](LICENSE). Not affiliated with GNOME, Ubuntu, Dash to Panel or ArcMenu.

@@ -1,0 +1,83 @@
+/* Y2K taskbar. GENERATED: bin/taskbar-colors writes stylesheet.css from
+   stylesheet.css.in. Edit the .in file. Bar colors live in Dash to Panel
+   settings (trans-gradient-*); this adds gloss, start button, tray, tooltips. */
+
+.dashtopanelPanel.y2k #panel.y2k-bar {
+  box-shadow: inset 0 3px 4px rgba(255, 255, 255, 0.20);
+}
+
+/* start button = ArcMenu's panel button (icon + "ubuntu") */
+.dashtopanelPanel.y2k #panel .panel-button.arcmenu-panel-menu {
+  background-gradient-direction: vertical;
+  background-gradient-start: $start_top;
+  background-gradient-end: $start_bottom;
+  border: 1px solid $start_border;
+  border-left-width: 0;
+  border-radius: 0 16px 16px 0;
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.40);
+  margin: 0 8px 0 0;
+  padding: 0 14px 0 8px;
+  color: #ffffff;
+}
+.dashtopanelPanel.y2k #panel .panel-button.arcmenu-panel-menu:hover {
+  background-gradient-start: $start_hover_top;
+  background-gradient-end: $start_hover_bottom;
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.40);
+}
+.dashtopanelPanel.y2k #panel .panel-button.arcmenu-panel-menu:active,
+.dashtopanelPanel.y2k #panel .panel-button.arcmenu-panel-menu:checked {
+  background-gradient-start: $start_pressed_top;
+  background-gradient-end: $start_pressed_bottom;
+  box-shadow: inset 1px 2px 4px rgba(0, 0, 0, 0.45);
+}
+.dashtopanelPanel.y2k #panel .arcmenu-panel-menu StIcon.arcmenu-menu-button {
+  color: #ffffff;
+  icon-shadow: 1px 1px 2px rgba(0, 0, 0, 0.55);
+  margin-right: 6px;
+}
+.dashtopanelPanel.y2k #panel .arcmenu-panel-menu StLabel.arcmenu-menu-button {
+  font-family: "DejaVu Sans Mono";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 14pt;
+  color: #ffffff;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* tray: block at the right end */
+.dashtopanelPanel.y2k #panel .y2k-tray {
+  background-gradient-direction: vertical;
+  background-gradient-start: $tray_top;
+  background-gradient-end: $tray_bottom;
+  color: #ffffff;
+}
+.dashtopanelPanel.y2k #panel .y2k-tray-first {
+  border-left: 1px solid $tray_edge;
+  box-shadow: inset 2px 0 3px rgba(0, 0, 0, 0.30);
+  padding-left: 4px;
+}
+.dashtopanelPanel.y2k #panel .y2k-tray-last {
+  padding-right: 6px;
+}
+.dashtopanelPanel.y2k #panel .y2k-tray .clock {
+  color: #ffffff;
+}
+
+/* tooltips: pale-yellow old-school tooltip */
+StLabel.dash-label {
+  background-color: #ffffe1;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 0;
+  padding: 3px 7px;
+  font-size: 10pt;
+  box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* separators (lotus-dock-sep-N launchers): a 2 px etched groove in a 12 px slot */
+.dashtopanelPanel.y2k #panel .y2k-sep {
+  background-image: url("dock-sep-line.png");
+  background-size: 2px 24px;
+  background-position: center;
+  background-repeat: no-repeat;
+}

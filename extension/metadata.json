@@ -1,0 +1,8 @@
+{
+  "uuid": "y2k-taskbar@lotus",
+  "name": "Y2K taskbar",
+  "description": "Early-2000s look for the Dash to Panel taskbar: glossy bar, colored ArcMenu start button, boxed tray, etched separators. Needs Dash to Panel and ArcMenu.",
+  "url": "https://github.com/adilcan/y2k-taskbar",
+  "shell-version": ["50"],
+  "version": 1
+}
