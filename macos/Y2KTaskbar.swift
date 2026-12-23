@@ -5,6 +5,7 @@
 import AppKit
 import Combine
 import IOKit.ps
+import ServiceManagement
 import SwiftUI
 
 let barHeight: CGFloat = 40
@@ -347,7 +348,35 @@ final class Model: ObservableObject {
     var apply: () -> Void = {}                 // set by the delegate: brings Dock, menu bar, windows and bar in line with the settings
     let fitter = Fitter()
     private var reading = false, trust: Timer?
+    var user = NSFullUserName()
     private var loaded = false, watch: NSKeyValueObservation?, timer: Timer?
+
+    /// Made-up content for a clean picture: Apple's own apps, no real user, settings or running apps. Saves nothing.
+    init(demo: String) {
+        let p = presets.first { $0.0 == demo } ?? presets[0]
+        (set.bar, set.start, set.tray, set.text, user) = (p.1, p.2, p.3, "macos", "Y2K User")
+        now = Calendar.current.date(from: DateComponents(year: 2000, month: 1, day: 1, hour: 9, minute: 41))!
+        battery = (100, true)
+        let icon = { (path: String) in NSWorkspace.shared.icon(forFile: path) }
+        let names = ["/System/Library/CoreServices/Finder", "|", "Mail", "Calendar", "Notes", "|", "Music", "Photos", "|", "Utilities/Terminal", "Calculator"]
+        for (i, n) in names.enumerated() {
+            let path = (n.hasPrefix("/") ? n : "/System/Applications/" + n) + ".app"
+            entries.append(n == "|" ? Entry(id: "\(i)", bundle: n) : Entry(id: "\(i)", bundle: n, icon: icon(path), app: [0, 4, 9].contains(i) ? .current : nil, active: i == 4))
+        }
+        let me = AXUIElementCreateApplication(getpid())
+        tray = ["moon.fill", "wifi", "magnifyingglass", "switch.2"].enumerated().map { TrayItem(id: $1, name: $1, symbol: $1, x: Double($0), pid: 0, element: me) }
+        apps = ((try? FileManager.default.contentsOfDirectory(atPath: "/System/Applications")) ?? []).filter { $0.hasSuffix(".app") }.sorted()
+            .map { AppFile(name: String($0.dropLast(4)), url: URL(fileURLWithPath: "/System/Applications/" + $0)) }
+    }
+
+    var atLogin: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set {
+            do { if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
+            catch { NSLog("y2k-taskbar: open at login: \(error.localizedDescription)") }
+            objectWillChange.send()
+        }
+    }
 
     init() {
         if let d = try? Data(contentsOf: Model.file) {
@@ -834,6 +863,7 @@ struct Bar: View {
             if m.set.trayHidden?.isEmpty == false { Button("Show removed icons") { m.set.trayHidden = nil } }
             Toggle("Hide the menu bar", isOn: Binding(get: { m.set.hideMenuBar == true }, set: { m.set.hideMenuBar = $0; m.apply() }))
             Toggle("Hide the Dock", isOn: Binding(get: { m.set.hideDock == true }, set: { m.set.hideDock = $0; m.apply() }))
+            Toggle("Open at login", isOn: Binding(get: { m.atLogin }, set: { m.atLogin = $0 }))
             Divider()
             Button("Switch to normal macOS") { m.toggle() }
             Button("Quit Y2K Taskbar") { NSApp.terminate(nil) }
@@ -853,7 +883,7 @@ struct StartMenu: View {
         let lit = over ?? (m.query.isEmpty ? nil : found.first?.id)              // Return opens the lit one
         VStack(spacing: 0) {
             HStack {
-                Text(NSFullUserName()).font(.system(size: 15, weight: .bold)).foregroundStyle(ink(m.set.start))
+                Text(m.user).font(.system(size: 15, weight: .bold)).foregroundStyle(ink(m.set.start))
                     .shadow(color: .black.opacity(ink(m.set.start) == .white ? 0.6 : 0), radius: 1, x: 1, y: 1)
                 Spacer()
                 Button { m.toggle() } label: {
@@ -1073,23 +1103,37 @@ final class Delegate: NSObject, NSApplicationDelegate {
 let args = CommandLine.arguments
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
-if args.count >= 3, args[1] == "--snapshot" {                                   // draw bar and menu to a PNG, show nothing
-    let m = Model()
-    m.loadApps()
-    if args.count == 4 { m.query = args[3] }
-    if m.set.trayIcons == true { RunLoop.main.run(until: Date().addingTimeInterval(6)) }
-    RunLoop.main.run(until: Date().addingTimeInterval(1.5))
+func picture(_ m: Model, _ size: NSSize, _ back: some View, _ file: String) {
     let v = NSHostingView(rootView: VStack(alignment: .leading, spacing: 0) {
+        Spacer(minLength: 0)
         StartMenu(m: m).frame(width: 340, height: 420)
         Bar(m: m, tip: { _, _ in }, colors: {})
-    }.frame(width: 1470).background(color("#7d9cc8")))
-    v.frame = NSRect(x: 0, y: 0, width: 1470, height: 460)
+    }.frame(width: size.width, height: size.height).background { back })
+    v.frame = NSRect(origin: .zero, size: size)
     let w = NSWindow(contentRect: v.frame, styleMask: .borderless, backing: .buffered, defer: false)
     w.contentView = v
     RunLoop.main.run(until: Date().addingTimeInterval(1))
     let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds)!
     v.cacheDisplay(in: v.bounds, to: rep)
-    try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: args[2]))
+    try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: file))
+    exit(0)
+}
+if args.count >= 3, args[1] == "--snapshot" {                                   // your own bar and menu as a PNG, shows nothing
+    let m = Model()
+    m.loadApps()
+    if args.count == 4 { m.query = args[3] }
+    RunLoop.main.run(until: Date().addingTimeInterval(m.set.trayIcons == true ? 7 : 1.5))
+    picture(m, NSSize(width: 1470, height: 460), color("#7d9cc8"), args[2])
+}
+if args.count >= 3, args[1] == "--demo" {                                       // the same with made-up content: --demo out.png [preset]
+    let m = Model(demo: args.count == 4 ? args[3] : "Default")
+    m.menuOpen = true
+    picture(m, NSSize(width: 1100, height: 500), LinearGradient(colors: [color("#3f7fc4"), color("#a9d0ee")], startPoint: .top, endPoint: .bottom), args[2])
+}
+if args.count == 3, args[1] == "--login" {                                      // --login on | off | status
+    let m = Model(demo: "")
+    if ["on", "off"].contains(args[2]) { m.atLogin = args[2] == "on" }
+    print(m.atLogin ? "opens at login" : "does not open at login")
     exit(0)
 }
 if let id = Bundle.main.bundleIdentifier, NSRunningApplication.runningApplications(withBundleIdentifier: id).count > 1 { exit(0) }

@@ -72,6 +72,8 @@ macos/install.sh                             # builds ~/Applications/Y2K Taskbar
 open ~/Applications/"Y2K Taskbar.app"
 ```
 
+![macOS version with the start menu open](docs/macos.png)
+
 - Start menu with search, pinned and running apps, battery, date and clock. Drag icons and separators to
   reorder them, right-click them to pin or unpin.
 - Right-click the bar for colors, separators and three switches, all off at first: **Show menu bar icons here**,
@@ -81,8 +83,9 @@ open ~/Applications/"Y2K Taskbar.app"
 - **Normal macOS** in the start menu puts the Dock, the menu bar and your windows back. The icon in the menu bar
   returns to the taskbar. Quitting puts everything back too.
 
-Settings are in `~/.config/y2k-taskbar/macos.json`; `"text"` is the text on the start button. The app does not start
-at login by itself. To remove it, quit it and delete the app and that file.
+Settings are in `~/.config/y2k-taskbar/macos.json`; `"text"` is the text on the start button. To start
+it at login, right-click the bar and turn on **Open at login**. To remove the app, turn that off, quit, and delete
+the app and that file.
 
 Limits: the bar is on the main display only. Beside a camera notch macOS keeps windows out of the menu bar's strip,
 so that strip is covered in black. Hiding the Dock relies on private macOS functions, which an update may break.
@@ -100,7 +103,8 @@ so that strip is covered in black. Hiding the Dock relies on private macOS funct
 
 The GNOME extension reloads `stylesheet.css` whenever it changes, which is why colors update live.
 
-The screenshots come from a throwaway GNOME session with stock apps.
+The GNOME screenshots come from a throwaway session with stock apps, the macOS one from `y2k-taskbar --demo`,
+which draws made-up content.
 
 ## License
 
