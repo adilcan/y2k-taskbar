@@ -1,16 +1,24 @@
 # Y2K Taskbar
 
-An early-2000s taskbar for GNOME: glossy bar, colored start button, boxed clock and tray, etched
-separators between your pinned apps, and a small app that recolors all of it live. There is a [macOS version](#macos) too.
+An early-2000s taskbar for GNOME and macOS: glossy bar, colored start button, boxed clock and tray, etched
+separators between your pinned apps, and colors you can change live.
+
+| | |
+| --- | --- |
+| [**GNOME**](#gnome) | A look for Dash to Panel and ArcMenu, plus a color picker app |
+| [**macOS**](#macos) | A small native app that can also hide the Dock and the menu bar |
+
+There is no artwork from any other operating system in this repo.
+
+## GNOME
 
 ![Taskbar with the Taskbar Colors app](docs/taskbar.png)
 
 It is a thin layer on top of two existing extensions: [Dash to Panel](https://extensions.gnome.org/extension/1160/dash-to-panel/)
 draws the bar and [ArcMenu](https://extensions.gnome.org/extension/3628/arcmenu/) is the start menu.
-This repo adds the look, the separators and the color picker. All the styling is my own CSS; there is
-no artwork from any other operating system in it.
+This repo adds the look, the separators and the color picker. All the styling is my own CSS.
 
-## Colors
+### Colors
 
 `Taskbar Colors` picks the top and bottom color of three parts: bar, start button, clock and tray.
 Changes show on the taskbar right away. Seven presets are included:
@@ -26,7 +34,7 @@ taskbar-colors set start "#c061cb" "#62a0ea" # bar | start | tray, top and botto
 taskbar-colors reset
 ```
 
-## Separators
+### Separators
 
 A separator is a pinned launcher that the extension draws as a thin groove. Drag it like any other
 icon, right-click it to unpin it.
@@ -38,7 +46,7 @@ dock-sep add    # pin one more at the end, then drag it into place
 
 Six are installed.
 
-## Install
+### Install
 
 Made for and tested on GNOME Shell 50 (Ubuntu 26.04, Wayland) with Dash to Panel v74 and ArcMenu v74.
 
