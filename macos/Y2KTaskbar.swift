@@ -663,7 +663,7 @@ final class Model: ObservableObject {
                 }
             }
             add("/System/Library/CoreServices/Finder.app")
-            for dir in ["/Applications", "/System/Applications", home + "/Applications"] { scan(dir, true) }
+            for dir in ["/Applications", "/System/Applications", home + "/Applications", home + "/Games"] { scan(dir, true) }
             scan("/System/Library/CoreServices/Applications", false)
             out.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             DispatchQueue.main.async { self.apps = out }
