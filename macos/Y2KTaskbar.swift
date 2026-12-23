@@ -20,6 +20,7 @@ struct Settings: Codable {
     var menu: [String]?                        // start menu colors; none: the bar's
     var trayIcons: Bool?                       // show the menu bar's icons in the tray (needs Accessibility)
     var trayHidden: [String]?                  // tray icons the user removed
+    var trayMore: [String]?                    // tray icons kept behind the ^
     var hideDock: Bool?, dockWas: DockState?   // dockWas and menuBarWas: what to put back on quit
     var hideMenuBar: Bool?, menuBarWas: Bool?
     var off: Bool?                             // normal macOS for now: only a menu bar icon to come back
@@ -343,6 +344,8 @@ final class Model: ObservableObject {
     @Published var query = ""
     @Published var apps: [AppFile] = []
     @Published var tray: [TrayItem] = []
+    @Published var moreOpen = false
+    var moreX: CGFloat = 0                     // middle of the ^
     var hidden: [NSRunningApplication] = []
     @Published var drag: (id: String, dx: CGFloat)?
     var apply: () -> Void = {}                 // set by the delegate: brings Dock, menu bar, windows and bar in line with the settings
@@ -483,6 +486,7 @@ final class Model: ObservableObject {
     /// Opens the item's menu above the bar. Items without a readable menu open their own way, where macOS puts them.
     func press(_ id: String) {
         menuOpen = false
+        moreOpen = false
         guard let t = tray.first(where: { $0.id == id }) else { return }
         let e = t.element, x = NSEvent.mouseLocation.x, screen = NSScreen.screens.first?.frame ?? .zero
         DispatchQueue.global(qos: .userInitiated).async {
@@ -585,14 +589,21 @@ final class Model: ObservableObject {
         refresh()
     }
 
-    var trayShown: [TrayItem] {
+    var trayKept: [TrayItem] {
         tray.filter { $0.id != Extras.clock && $0.id != Extras.battery && set.trayHidden?.contains($0.id) != true }
+    }
+    var trayShown: [TrayItem] { trayKept.filter { set.trayMore?.contains($0.id) != true } }
+    var trayMore: [TrayItem] { trayKept.filter { set.trayMore?.contains($0.id) == true } }
+
+    func tuck(_ id: String, _ away: Bool) {
+        moreOpen = false
+        set.trayMore = (set.trayMore ?? []).filter { $0 != id } + (away ? [id] : [])
     }
 
     var on: Bool { self.set.off != true }
     var hasNotch: Bool { (NSScreen.screens.first?.safeAreaInsets.top ?? 0) > 0 }
 
-    func toggle() { menuOpen = false; set.off = on; apply() }
+    func toggle() { menuOpen = false; moreOpen = false; set.off = on; apply() }
 
     func applyDock() {
         if on, set.hideDock == true {
@@ -620,6 +631,7 @@ final class Model: ObservableObject {
 
     func click(_ e: Entry) {
         menuOpen = false
+        moreOpen = false
         if e.active, let a = e.app { a.hide(); return }
         if e.pinned || e.app == nil, let u = e.url { open(u) }          // like the Dock: also reopens a closed window
         else { e.app?.unhide(); e.app?.activate() }
@@ -786,9 +798,43 @@ struct TrayButton: View {
         }
         .frame(width: 26, height: barHeight)
         .contextMenu {
-            Button("Remove from taskbar") { m.set.trayHidden = (m.set.trayHidden ?? []) + [t.id] }
+            if m.set.trayMore?.contains(t.id) == true { Button("Show on the taskbar") { m.tuck(t.id, false) } }
+            else { Button("Move behind ^") { m.tuck(t.id, true) } }
+            Button("Remove from taskbar") { m.moreOpen = false; m.set.trayHidden = (m.set.trayHidden ?? []) + [t.id] }
             if m.set.trayHidden?.isEmpty == false { Button("Show removed icons") { m.set.trayHidden = nil } }
         }
+    }
+}
+
+struct MoreButton: View {
+    @ObservedObject var m: Model
+    var tip: (String?, CGRect) -> Void
+    @State private var over = false
+    var body: some View {
+        GeometryReader { g in
+            Image(systemName: "chevron.up").font(.system(size: 11, weight: .bold))
+                .frame(width: 22, height: barHeight).background(.white.opacity(m.moreOpen ? 0.24 : over ? 0.16 : 0)).contentShape(Rectangle())
+                .onTapGesture { tip(nil, .zero); m.moreX = g.frame(in: .global).midX; m.moreOpen.toggle() }
+                .onHover { over = $0; tip($0 && !m.moreOpen ? "More icons" : nil, g.frame(in: .global)) }
+        }
+        .frame(width: 22, height: barHeight)
+    }
+}
+
+/// The icons behind the ^, in rows of five.
+struct MoreIcons: View {
+    @ObservedObject var m: Model
+    var tip: (String?, CGRect) -> Void
+    var body: some View {
+        let all = m.trayMore
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(stride(from: 0, to: all.count, by: 5)), id: \.self) { i in
+                HStack(spacing: 6) { ForEach(all[i..<min(i + 5, all.count)]) { TrayButton(m: m, t: $0, tip: tip) } }
+            }
+        }
+        .fixedSize().foregroundStyle(.white).padding(.horizontal, 8)
+        .background { gradient(m.set.tray) }
+        .border(.white.opacity(0.35))
     }
 }
 
@@ -797,7 +843,12 @@ struct Tray: View {
     var tip: (String?, CGRect) -> Void
     var body: some View {
         HStack(spacing: 12) {
-            if !m.trayShown.isEmpty { HStack(spacing: 0) { ForEach(m.trayShown) { TrayButton(m: m, t: $0, tip: tip) } } }
+            if !m.trayKept.isEmpty {
+                HStack(spacing: 0) {
+                    if !m.trayMore.isEmpty { MoreButton(m: m, tip: tip) }
+                    ForEach(m.trayShown) { TrayButton(m: m, t: $0, tip: tip) }
+                }
+            }
             if let (pct, ac) = m.battery {
                 HStack(spacing: 4) {
                     Image(systemName: ac ? "battery.100percent.bolt" : pct > 60 ? "battery.75percent" : pct > 25 ? "battery.50percent" : "battery.25percent")
@@ -978,6 +1029,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
     let over = Int(CGWindowLevelForKey(.dockWindow)) + 1                        // the Dock slides out behind the bar
     lazy var bar = Panel(over)
     lazy var menu = Panel(over)
+    lazy var more = Panel(over)
     lazy var cover = Panel(Int(CGWindowLevelForKey(.statusWindow)) + 1)         // black strip over the menu bar beside a notch
     var statusItem: NSStatusItem?, tracking = false
     lazy var tipPanel = Panel(Int(CGWindowLevelForKey(.popUpMenuWindow)))
@@ -999,11 +1051,14 @@ final class Delegate: NSObject, NSApplicationDelegate {
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.m.menuOpen = false
+            self?.m.moreOpen = false
             self?.apply()
         }
         m.$menuOpen.removeDuplicates().dropFirst().sink { [weak self] on in self?.showMenu(on) }.store(in: &bag)
+        m.$moreOpen.removeDuplicates().dropFirst().sink { [weak self] on in self?.showMore(on) }.store(in: &bag)
         monitors.append(NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             if self?.m.menuOpen == true { self?.m.menuOpen = false }
+            if self?.m.moreOpen == true { self?.m.moreOpen = false }
         } as Any)
         m.loadApps()
         signal(SIGTERM, SIG_IGN)               // a plain kill also puts the Dock and the menu bar back
@@ -1055,6 +1110,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
     func showMenu(_ on: Bool) {
         tip(nil, .zero)
         guard on else { menu.orderOut(nil); menu.contentView = nil; return }
+        m.moreOpen = false
         m.query = ""
         m.loadApps()
         let f = screen.frame
@@ -1065,7 +1121,24 @@ final class Delegate: NSObject, NSApplicationDelegate {
         menu.makeKeyAndOrderFront(nil)
     }
 
-    func tip(_ text: String?, _ r: CGRect) {
+    func showMore(_ on: Bool) {
+        tip(nil, .zero)
+        guard on else { more.orderOut(nil); more.contentView = nil; return }
+        m.menuOpen = false
+        let f = screen.frame
+        let v = Host(rootView: MoreIcons(m: m, tip: { [weak self] text, r in
+            guard let self else { return }
+            self.tip(text, r.offsetBy(dx: self.more.frame.minX - f.minX, dy: 0), self.more.frame.height + 4)
+        }))
+        let s = v.fittingSize
+        more.contentView = v
+        more.hasShadow = true
+        more.setFrame(NSRect(x: min(max(f.minX + 4, f.minX + m.moreX - s.width / 2), f.maxX - s.width - 4), y: f.minY + barHeight + 4,
+                             width: s.width, height: s.height), display: true)
+        more.orderFrontRegardless()
+    }
+
+    func tip(_ text: String?, _ r: CGRect, _ lift: CGFloat = 0) {
         tipWork?.cancel()
         guard let text, !m.menuOpen, !tracking else { tipPanel.orderOut(nil); return }
         let work = DispatchWorkItem { [weak self] in
@@ -1077,7 +1150,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
             self.tipPanel.ignoresMouseEvents = true
             self.tipPanel.hasShadow = true
             self.tipPanel.setFrame(NSRect(x: min(max(f.minX + 2, f.minX + r.midX - s.width / 2), f.maxX - s.width - 2),
-                                          y: f.minY + barHeight + 5, width: s.width, height: s.height), display: true)
+                                          y: f.minY + barHeight + 5 + lift, width: s.width, height: s.height), display: true)
             self.tipPanel.orderFrontRegardless()
         }
         tipWork = work

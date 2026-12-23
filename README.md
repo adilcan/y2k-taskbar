@@ -86,6 +86,7 @@ open ~/Applications/"Y2K Taskbar.app"
   reorder them, right-click them to pin, unpin, hide or quit.
 - Right-click the bar for colors, separators and three switches, all off at first: **Show menu bar icons here**,
   **Hide the menu bar** and **Hide the Dock**.
+- Too many menu bar icons? Right-click one and choose **Move behind ^**: a click on the ^ shows those.
 - With the Accessibility permission, which macOS asks for when you turn on the menu bar icons, their menus open above
   the bar and tiled windows end at the bar instead of behind it.
 - **Normal macOS** in the start menu puts the Dock, the menu bar and your windows back. The icon in the menu bar
