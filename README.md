@@ -1,7 +1,7 @@
 # Y2K Taskbar
 
 An early-2000s taskbar for GNOME: glossy bar, colored start button, boxed clock and tray, etched
-separators between your pinned apps, and a small app that recolors all of it live.
+separators between your pinned apps, and a small app that recolors all of it live. There is a [macOS version](#macos) too.
 
 ![Taskbar with the Taskbar Colors app](docs/taskbar.png)
 
@@ -61,6 +61,32 @@ first, and `./install.py --uninstall` puts them back.
 
 The tools go to `~/.local/bin`. If `taskbar-colors` is not found, add that folder to your `PATH`.
 
+## macOS
+
+`macos/` is a separate, native version: one Swift file, no dependencies, the same presets. Made for and tested
+on macOS 26 with one display; it needs macOS 14 or later and the Xcode command line tools
+(`xcode-select --install`).
+
+```sh
+macos/install.sh                             # builds ~/Applications/Y2K Taskbar.app
+open ~/Applications/"Y2K Taskbar.app"
+```
+
+- Start menu with search, pinned and running apps, battery, date and clock. Drag icons and separators to
+  reorder them, right-click them to pin or unpin.
+- Right-click the bar for colors, separators and three switches, all off at first: **Show menu bar icons here**,
+  **Hide the menu bar** and **Hide the Dock**.
+- With the Accessibility permission, which macOS asks for when you turn on the menu bar icons, their menus open above
+  the bar and tiled windows end at the bar instead of behind it.
+- **Normal macOS** in the start menu puts the Dock, the menu bar and your windows back. The icon in the menu bar
+  returns to the taskbar. Quitting puts everything back too.
+
+Settings are in `~/.config/y2k-taskbar/macos.json`; `"text"` is the text on the start button. The app does not start
+at login by itself. To remove it, quit it and delete the app and that file.
+
+Limits: the bar is on the main display only. Beside a camera notch macOS keeps windows out of the menu bar's strip,
+so that strip is covered in black. Hiding the Dock relies on private macOS functions, which an update may break.
+
 ## How it works
 
 | File | What it does |
@@ -70,11 +96,12 @@ The tools go to `~/.local/bin`. If `taskbar-colors` is not found, add that folde
 | `extension/stylesheet.css.in` | The style, with color placeholders. Edit this one, then run `taskbar-colors apply`. |
 | `bin/taskbar-colors` | Fills in the template, writes the bar's colors to Dash to Panel's settings. |
 | `bin/dock-sep` | Lists and adds separators. |
+| `macos/Y2KTaskbar.swift` | The whole macOS version. |
 
-The extension reloads `stylesheet.css` whenever it changes, which is why colors update live.
+The GNOME extension reloads `stylesheet.css` whenever it changes, which is why colors update live.
 
 The screenshots come from a throwaway GNOME session with stock apps.
 
 ## License
 
-[MIT](LICENSE). Not affiliated with GNOME, Ubuntu, Dash to Panel or ArcMenu.
+[MIT](LICENSE). Not affiliated with Apple, GNOME, Ubuntu, Dash to Panel or ArcMenu.
