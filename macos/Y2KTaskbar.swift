@@ -739,6 +739,7 @@ struct AppButton: View {
                 Divider()
                 Button("Menus (File, Edit…)") { m.appMenu(a) }
                 Button(a.isHidden ? "Show" : "Hide") { if a.isHidden { a.unhide() } else { a.hide() } }
+                if e.bundle != "com.apple.finder" { Button("Quit") { a.terminate() } }      // asks about unsaved work, like the Dock
             }
         }
     }

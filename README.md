@@ -83,7 +83,7 @@ open ~/Applications/"Y2K Taskbar.app"
 ![macOS version with the start menu open](docs/macos.png)
 
 - Start menu with search, pinned and running apps, battery, date and clock. Drag icons and separators to
-  reorder them, right-click them to pin or unpin.
+  reorder them, right-click them to pin, unpin, hide or quit.
 - Right-click the bar for colors, separators and three switches, all off at first: **Show menu bar icons here**,
   **Hide the menu bar** and **Hide the Dock**.
 - With the Accessibility permission, which macOS asks for when you turn on the menu bar icons, their menus open above
