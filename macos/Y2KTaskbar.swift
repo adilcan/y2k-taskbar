@@ -208,6 +208,15 @@ final class Fitter {
         }
     }
 
+    /// Not every change is announced, around sleep for example: look at all windows again.
+    func rescan() {
+        guard on else { return }
+        sync()
+        for p in watched.keys {
+            queue.async { for w in AX.attr(AX.app(p), "AXWindows") as? [AXUIElement] ?? [] { DispatchQueue.main.async { self.soon(w) } } }
+        }
+    }
+
     private func drop(_ o: AXObserver) { CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(o), .commonModes) }
 
     private func soon(_ w: AXUIElement) {      // wait until the window has settled and the mouse button is up
@@ -400,6 +409,14 @@ final class Model: ObservableObject {
                   NSWorkspace.didTerminateApplicationNotification] {
             ws.notificationCenter.addObserver(forName: n, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
         }
+        for n in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
+            ws.notificationCenter.addObserver(forName: n, object: nil, queue: .main) { [weak self] _ in self?.fitter.rescan() }
+        }
+        for (c, n) in [(ws.notificationCenter, NSWorkspace.screensDidWakeNotification), (DistributedNotificationCenter.default(), .init("com.apple.screenIsUnlocked"))] {
+            c.addObserver(forName: n, object: nil, queue: .main) { [weak self] _ in      // macOS may still be moving windows
+                for s in [1.0, 5] { DispatchQueue.main.asyncAfter(deadline: .now() + s) { self?.fitter.rescan() } }
+            }
+        }
         watch = ws.observe(\.runningApplications) { [weak self] _, _ in
             DispatchQueue.main.async { self?.refresh() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.readTray(); self?.fitter.sync() }          // a new app needs a moment
@@ -420,6 +437,7 @@ final class Model: ObservableObject {
         now = Date()
         battery = Model.readBattery()
         readTray()
+        fitter.rescan()
         let next = 60 - now.timeIntervalSince1970.truncatingRemainder(dividingBy: 60) + 0.05
         timer = Timer.scheduledTimer(withTimeInterval: next, repeats: false) { [weak self] _ in self?.tick() }
         timer?.tolerance = 0.5
@@ -1010,7 +1028,7 @@ final class Panel: NSPanel {
     init(_ level: Int) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         self.level = NSWindow.Level(level)
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]      // not over full-screen apps
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]      // the last: not over full-screen apps
         isOpaque = false
         backgroundColor = .clear
         hidesOnDeactivate = false
